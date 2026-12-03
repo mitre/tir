@@ -490,37 +490,11 @@ function hideNotification() {
 }
 
 // Check Member Permissions
-// async function currentMember() {
-const editMemberList = ref("false");
+const editMemberList = ref(false);
 const { data: user } = await useFetch("/api/auth/currentUser", { method: "GET" });
-const owner = data.value[`${entityType}_Users`].find((o) => o[`${entityType}RoleId`] === 1);
-if (owner.UserId === user.value.id || user.value.UserRole.name === "Admin") {
-  editMemberList.value = true;
-} else if (data.value.Tier_Users) {
-  if (data.value.Tier_Users.findIndex((o) => o.UserId === user.value.id) !== -1) {
-    const memberIndex = data.value.Tier_Users.findIndex((o) => o.UserId === user.value.id);
-    const currentRole = data.value.Tier_Users[memberIndex].TierRole.name;
-    if (currentRole === "Co-Owner") {
-      editMemberList.value = true;
-    } else {
-      editMemberList.value = false;
-    }
-  } else {
-    editMemberList.value = false;
-  }
-} else if (data.value.Boundary_Users) {
-  if (data.value.Boundary_Users.findIndex((o) => o.UserId === user.value.id) !== -1) {
-    const memberIndex = data.value.Boundary_Users.findIndex((o) => o.UserId === user.value.id);
-    const currentRole = data.value.Boundary_Users[memberIndex].BoundaryRole.name;
-    if (currentRole === "Co-Owner") {
-      editMemberList.value = true;
-    } else {
-      editMemberList.value = false;
-    }
-  } else {
-    editMemberList.value = false;
-  }
-} else {
-  editMemberList.value = false;
-}
+// Role ids, as the member endpoints check them: 1 Owner, 2 Co-owner
+const roleIdKey = `${entityType}RoleId`;
+const currentMember = data.value[`${entityType}_Users`].find((o) => o.UserId === user.value.id);
+editMemberList.value =
+  user.value.UserRole.name === "Admin" || [1, 2].includes(currentMember?.[roleIdKey]);
 </script>
