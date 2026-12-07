@@ -68,11 +68,12 @@ export async function importXccdf(xmlContent: string, systemId: number) {
     ],
   });
 
+  const ruleResults = asResultArray(
+    jsonObj[`${ns}Benchmark`][`${ns}TestResult`]?.[`${ns}rule-result`],
+  );
+
   for (const check of stigChecks) {
-    const elementMatched = findVulnElementBySV(
-      jsonObj[`${ns}Benchmark`][`${ns}TestResult`][`${ns}rule-result`],
-      check.dataValues.rule_id,
-    );
+    const elementMatched = findVulnElementBySV(ruleResults, check.dataValues.rule_id);
 
     const assessmentItemToUpdate = await AssessmentItem.findOne({
       where: {
@@ -102,6 +103,12 @@ type resultElement = {
   };
   [key: string]: any;
 };
+
+// xml2js with explicitArray: false yields a bare object when the file has exactly one element.
+export function asResultArray(value: resultElement | resultElement[] | undefined): resultElement[] {
+  if (value === undefined) return [];
+  return Array.isArray(value) ? value : [value];
+}
 
 function findVulnElementBySV(array: resultElement[], SVNum: string): resultElement | undefined {
   return array.find((obj) => obj.$ && obj.$.idref === `xccdf_mil.disa.stig_rule_${SVNum}`);
