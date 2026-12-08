@@ -1,20 +1,32 @@
+/* eslint-disable camelcase */
 import { IncomingMessage } from "http";
 import formidable from "formidable";
 import { processLibrary, parseLibraryName } from "../../utils/stigLibrary";
-import { User } from "~/db/models";
+import { TirNotification, TirNotifications_User, User } from "~/db/models";
 import { createProgressStreamer, ProgressStreamer } from "~/server/utils/progressBar";
+
+const LIBRARY_NOTIFICATION_CATEGORY = 3;
+
+async function notifyLibraryAvailable(filename: string) {
+  const allUsers = await User.findAll({ attributes: ["id"] });
+  const newNotification = await TirNotification.create({
+    message: `STIG Library ${filename} is now available! `,
+    NotificationCategoryId: LIBRARY_NOTIFICATION_CATEGORY,
+  } as never);
+
+  for (const user of allUsers) {
+    await newNotification.addUser(user.id);
+    const userNotification = await TirNotifications_User.findOne({
+      where: { UserId: user.id, TirNotificationId: newNotification.id },
+    });
+    userNotification?.setDataValue("read", false);
+    await userNotification?.save();
+  }
+}
 
 const config = useRuntimeConfig();
 export default defineEventHandler(async (event) => {
   const checkResult = await userCheck(event, undefined, undefined, undefined);
-
-  const allUsers = await User.findAll({
-    attributes: ["email", "id"],
-  });
-  const BoundaryUsers = [{}];
-  for (let i = 0; i < allUsers.length; i++) {
-    BoundaryUsers[i] = { UserId: allUsers[i].id };
-  }
 
   const res = event.node.res;
   const req = event.node.req;
@@ -53,15 +65,7 @@ export default defineEventHandler(async (event) => {
       message: `User: ${checkResult.user?.email} Uploaded STIG Library:${originalFilename}`,
     });
 
-    await $fetch("/api/config/alert", {
-      method: "POST",
-      body: {
-        BoundaryUsers,
-        UserId: checkResult.user.id,
-        NotificationCategoryId: 3,
-        message: `STIG Library ${originalFilename} is now available! `,
-      },
-    });
+    await notifyLibraryAvailable(originalFilename);
   } catch (error) {
     streamer.error(`Error occurred during processing: ${error.message}`);
     logger.error(

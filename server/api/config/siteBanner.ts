@@ -12,6 +12,8 @@ export default defineEventHandler(async (event) => {
   }
 
   if (method === "PUT") {
+    await requireAdmin(event);
+
     const body = await readBody<{ visible: boolean; html: string; color: string }>(event);
 
     if (
