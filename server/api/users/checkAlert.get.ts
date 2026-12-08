@@ -88,7 +88,7 @@ export default defineEventHandler(async (event) => {
             });
             if (evalDatesUser) {
               await evaluationDates[i].addUser(checkResult.user.id);
-              await $fetch("/api/config/alert", {
+              await event.$fetch("/api/config/alert", {
                 method: "POST",
                 body: {
                   BoundaryUsers: [{ UserId: checkResult.user.id }],
@@ -103,7 +103,7 @@ export default defineEventHandler(async (event) => {
                 },
               });
             } else {
-              await $fetch("/api/config/alert", {
+              await event.$fetch("/api/config/alert", {
                 method: "POST",
                 body: {
                   BoundaryUsers: boundaryUsers,
@@ -188,7 +188,7 @@ export default defineEventHandler(async (event) => {
             });
             if (milestoneDatesUser) {
               await milestoneDates[i].addUser(checkResult.user.id);
-              await $fetch("/api/config/alert", {
+              await event.$fetch("/api/config/alert", {
                 method: "POST",
                 body: {
                   BoundaryUsers: [{ UserId: checkResult.user.id }],
@@ -203,7 +203,7 @@ export default defineEventHandler(async (event) => {
                 },
               });
             } else {
-              await $fetch("/api/config/alert", {
+              await event.$fetch("/api/config/alert", {
                 method: "POST",
                 body: {
                   BoundaryUsers: boundaryUsers,
